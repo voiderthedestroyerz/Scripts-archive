@@ -2,6 +2,7 @@
 Archival porpuses only.
 IK i said i wont do GUIS anymore but here I am.
 Don't skid this,if you do,you re getting on hall of shame and also a full expose on my youtube channel.
+I used gemini to fix the skybox thingy cus it kept doing the same decal id.
 ]]
 -- Instances: 149 | Scripts: 50 | Modules: 0 | Tags: 0
 local G2L = {};
@@ -1447,23 +1448,28 @@ local function C_1a()
 local script = G2L["1a"];
 	local button = script.Parent
 	local player = game.Players.LocalPlayer
+	local textbox = script.Parent.Parent:WaitForChild("TextBox")
 	
 	button.MouseButton1Click:Connect(function()
+		local imageId = textbox.Text:gsub("%D", "") -- strips spaces or "rbxassetid://" if pasted
+		if imageId == "" then
+			warn("Please enter a valid Image ID!")
+			return
+		end
+	
 		-- 1. Find the F3X Tool safely
 		local tool
 		local char = player.Character
 	
-		-- Check Backpack and Character
-		for i,v in pairs(player:GetDescendants()) do
+		for _, v in pairs(player:GetDescendants()) do
 			if v.Name == "SyncAPI" then
 				tool = v.Parent
 				break
 			end
 		end
 	
-		-- Check ReplicatedStorage if not found on player
 		if not tool then
-			for i,v in pairs(game.ReplicatedStorage:GetDescendants()) do
+			for _, v in pairs(game.ReplicatedStorage:GetDescendants()) do
 				if v.Name == "SyncAPI" then
 					tool = v.Parent
 					break
@@ -1471,7 +1477,6 @@ local script = G2L["1a"];
 			end
 		end
 	
-		-- If tool is missing, stop the script
 		if not tool then
 			warn("F3X Tool not found! Please equip it.")
 			return
@@ -1480,7 +1485,6 @@ local script = G2L["1a"];
 		-- 2. Set up the remote endpoint
 		local remote = tool.SyncAPI.ServerEndpoint
 	
-		-- Helper function to send commands to the server
 		local function _(args)
 			pcall(function()
 				remote:InvokeServer(unpack(args))
@@ -1490,79 +1494,36 @@ local script = G2L["1a"];
 		-- ==========================================
 		-- F3X API FUNCTIONS
 		-- ==========================================
-		local function CreatePart(cf,parent)
-			local args = {
-				[1] = "CreatePart",
-				[2] = "Normal",
-				[3] = cf,
-				[4] = parent
-			}
-			_(args)
+		local function CreatePart(cf, parent)
+			_({ "CreatePart", "Normal", cf, parent })
 		end
 	
-		local function SetName(part, stringg)
-			local args = {
-				[1] = "SetName",
-				[2] = { [1] = part },
-				[3] = stringg
-			}
-			_(args)
+		local function RemovePart(part)
+			_({ "Remove", { part } })
+		end
+	
+		local function SetName(part, name)
+			_({ "SetName", { part }, name })
 		end
 	
 		local function AddMesh(part)
-			local args = {
-				[1] = "CreateMeshes",
-				[2] = { [1] = { ["Part"] = part } }
-			}
-			_(args)
+			_({ "CreateMeshes", { { ["Part"] = part } } })
 		end
 	
-		local function SetMesh(part,meshid)
-			local args = {
-				[1] = "SyncMesh",
-				[2] = {
-					[1] = {
-						["Part"] = part,
-						["MeshId"] = "rbxassetid://"..meshid
-					}
-				}
-			}
-			_(args)
+		local function SetMesh(part, meshid)
+			_({ "SyncMesh", { { ["Part"] = part, ["MeshId"] = "rbxassetid://" .. meshid } } })
 		end
 	
 		local function SetTexture(part, texid)
-			local args = {
-				[1] = "SyncMesh",
-				[2] = {
-					[1] = {
-						["Part"] = part,
-						["TextureId"] = "rbxassetid://"..texid
-					}
-				}
-			}
-			_(args)
+			_({ "SyncMesh", { { ["Part"] = part, ["TextureId"] = "rbxassetid://" .. texid } } })
 		end
 	
-		local function MeshResize(part,size)
-			local args = {
-				[1] = "SyncMesh",
-				[2] = {
-					[1] = {
-						["Part"] = part,
-						["Scale"] = size
-					}
-				}
-			}
-			_(args)
+		local function MeshResize(part, size)
+			_({ "SyncMesh", { { ["Part"] = part, ["Scale"] = size } } })
 		end
 	
-		local function SetLocked(part,boolean)
-			local args = {
-				[1] = "SetLocked",
-				[2] = { [1] = part },
-				[3] = boolean
-			}
-			_(args)
+		local function SetLocked(part, boolean)
+			_({ "SetLocked", { part }, boolean })
 		end
 	
 		-- ==========================================
@@ -1574,37 +1535,37 @@ local script = G2L["1a"];
 				return
 			end
 	
+			-- Remove any previous Sky parts first so they don't overlap
+			for _, v in pairs(workspace:GetDescendants()) do
+				if v:IsA("BasePart") and v.Name == "Sky" then
+					RemovePart(v)
+				end
+			end
+	
 			local hrp = char.HumanoidRootPart
-			local e = hrp.CFrame.x
-			local f = hrp.CFrame.y
-			local g = hrp.CFrame.z
+			local e = math.floor(hrp.Position.X)
+			local f = math.floor(hrp.Position.Y)
+			local g = math.floor(hrp.Position.Z)
 	
-			-- Create the invisible part above your head
-			CreatePart(CFrame.new(math.floor(e),math.floor(f),math.floor(g)) + Vector3.new(0,6,0), workspace)
+			CreatePart(CFrame.new(e, f + 6, g), workspace)
+			task.wait(0.15)
 	
-			task.wait(0.1) -- Small wait to let the part spawn
-	
-			-- Loop through workspace to find the part we just created
-			for i,v in pairs(workspace:GetDescendants()) do
-				if v:IsA("BasePart") and v.CFrame.x == math.floor(e) and v.CFrame.z == math.floor(g) then
+			for _, v in pairs(workspace:GetDescendants()) do
+				if v:IsA("BasePart") and math.floor(v.Position.X) == e and math.floor(v.Position.Z) == g and v.Name ~= "Sky" then
 					SetName(v, "Sky")
 					AddMesh(v)
-					SetMesh(v, "8006679977") -- The Sphere Mesh ID
-					SetTexture(v, id) -- Your Skybox Texture ID
-					MeshResize(v, Vector3.new(50,50,50)) -- Size of the skybox
+					SetMesh(v, "8006679977")
+					SetTexture(v, id)
+					MeshResize(v, Vector3.new(50, 50, 50))
 					SetLocked(v, true)
+					break
 				end
 			end
 		end
 	
-		-- ==========================================
-		-- RUN THE FUNCTION
-		-- ==========================================
-		-- This is the ID from your script. 
-		-- Change "74695241693105" to whatever skybox image ID you want.
-		Sky("74695241693105") 
-	
+		Sky(imageId)
 	end)
+	
 end;
 task.spawn(C_1a);
 -- StarterGui.ScreenGui.Frame.main.TextButton.LocalScript
