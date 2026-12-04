@@ -2,8 +2,17 @@
 Archival porpuses only.
 IK i said i wont do GUIS anymore but here I am.
 Don't skid this,if you do,you re getting on hall of shame and also a full expose on my youtube channel.
-I used gemini to fix the skybox thingy cus it kept doing the same decal id.
 ]]
+
+--[=[
+ d888b  db    db d888888b      .d888b.      db      db    db  .d8b.  
+88' Y8b 88    88   `88'        VP  `8D      88      88    88 d8' `8b 
+88      88    88    88            odD'      88      88    88 88ooo88 
+88  ooo 88    88    88          .88'        88      88    88 88~~~88 
+88. ~8~ 88b  d88   .88.        j88.         88booo. 88b  d88 88   88    @uniquadev
+ Y888P  ~Y8888P' Y888888P      888888D      Y88888P ~Y8888P' YP   YP  CONVERTER 
+]=]
+
 -- Instances: 149 | Scripts: 50 | Modules: 0 | Tags: 0
 local G2L = {};
 
@@ -406,6 +415,7 @@ G2L["2a"]["Active"] = true;
 G2L["2a"]["BackgroundColor3"] = Color3.fromRGB(255, 255, 255);
 G2L["2a"]["BorderColor3"] = Color3.fromRGB(0, 0, 0);
 G2L["2a"]["BorderSizePixel"] = 0;
+G2L["2a"]["CanvasPosition"] = Vector2.new(0, 200);
 G2L["2a"]["Position"] = UDim2.new(0.01786, 0, 0.3961, 0);
 G2L["2a"]["ScrollBarImageColor3"] = Color3.fromRGB(0, 0, 0);
 G2L["2a"]["Size"] = UDim2.new(0, 168, 0, 143);
@@ -1446,126 +1456,267 @@ task.spawn(C_17);
 -- StarterGui.ScreenGui.Frame.main.TextButton.LocalScript
 local function C_1a()
 local script = G2L["1a"];
-	local button = script.Parent
+	script.Parent.MouseButton1Click:Connect(function()
+	
+	local textbox = script.Parent.Parent.TextBox.Text
 	local player = game.Players.LocalPlayer
-	local textbox = script.Parent.Parent:WaitForChild("TextBox")
-	
-	button.MouseButton1Click:Connect(function()
-		local imageId = textbox.Text:gsub("%D", "") -- strips spaces or "rbxassetid://" if pasted
-		if imageId == "" then
-			warn("Please enter a valid Image ID!")
-			return
+	local char = player.Character
+	local tool
+	for i,v in player:GetDescendants() do
+		if v.Name == "SyncAPI" then
+			tool = v.Parent
 		end
-	
-		-- 1. Find the F3X Tool safely
-		local tool
-		local char = player.Character
-	
-		for _, v in pairs(player:GetDescendants()) do
-			if v.Name == "SyncAPI" then
-				tool = v.Parent
-				break
+	end
+	for i,v in game.ReplicatedStorage:GetDescendants() do
+		if v.Name == "SyncAPI" then
+			tool = v.Parent
+		end
+	end
+	remote = tool.SyncAPI.ServerEndpoint
+	function _(args)
+		remote:InvokeServer(unpack(args))
+	end
+	function SetCollision(part,boolean)
+		local args = {
+			[1] = "SyncCollision",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["CanCollide"] = boolean
+				}
+			}
+		}
+		_(args)
+	end
+	function SetAnchor(boolean,part)
+		local args = {
+			[1] = "SyncAnchor",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["Anchored"] = boolean
+				}
+			}
+		}
+		_(args)
+	end
+	function CreatePart(cf,parent)
+		local args = {
+			[1] = "CreatePart",
+			[2] = "Normal",
+			[3] = cf,
+			[4] = parent
+		}
+		_(args)
+	end
+	function DestroyPart(part)
+		local args = {
+			[1] = "Remove",
+			[2] = {
+				[1] = part
+			}
+		}
+		_(args)
+	end
+	function MovePart(part,cf)
+		local args = {
+			[1] = "SyncMove",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["CFrame"] = cf
+				}
+			}
+		}
+		_(args)
+	end
+	function Resize(part,size,cf)
+		local args = {
+			[1] = "SyncResize",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["CFrame"] = cf,
+					["Size"] = size
+				}
+			}
+		}
+		_(args)
+	end
+	function AddMesh(part)
+		local args = {
+			[1] = "CreateMeshes",
+			[2] = {
+				[1] = {
+					["Part"] = part
+				}
+			}
+		}
+		_(args)
+	end
+	function SetMesh(part,meshid)
+		local args = {
+			[1] = "SyncMesh",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["MeshId"] = "rbxassetid://"..meshid
+				}
+			}
+		}
+		_(args)
+	end
+	function SetTexture(part, texid)
+		local args = {
+			[1] = "SyncMesh",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["TextureId"] = "rbxassetid://"..texid
+				}
+			}
+		}
+		_(args)
+	end
+	function SetName(part, stringg)
+		local args = {
+			[1] = "SetName",
+			[2] = {
+				[1] = part
+			},
+			[3] = stringg
+		}
+		_(args)
+	end
+	function MeshResize(part,size)
+		local args = {
+			[1] = "SyncMesh",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["Scale"] = size
+				}
+			}
+		}
+		_(args)
+	end
+	function Weld(part1, part2,lead)
+		local args = {
+			[1] = "CreateWelds",
+			[2] = {
+				[1] = part1,
+				[2] = part2
+			},
+			[3] = lead
+		}
+		_(args)
+	end
+	function SetLocked(part,boolean)
+		local args = {
+			[1] = "SetLocked",
+			[2] = {
+				[1] = part
+			},
+			[3] = boolean
+		}
+		_(args)
+	end
+	function SetTrans(part,int)
+		local args = {
+			[1] = "SyncMaterial",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["Transparency"] = int
+				}
+			}
+		}
+		_(args)
+	end
+	function CreateSpotlight(part)
+		local args = {
+			[1] = "CreateLights",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["LightType"] = "SpotLight"
+				}
+			}
+		}
+		_(args)
+	end
+	function SyncLighting(part,brightness)
+		local args = {
+			[1] = "SyncLighting",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["LightType"] = "SpotLight",
+					["Brightness"] = brightness
+				}
+			}
+		}
+		_(args)
+	end
+	function Color(part,color)
+		local args = {
+			[1] = "SyncColor",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["Color"] = color,
+					["UnionColoring"] = false
+				}
+			}
+		}
+		_(args)
+	end
+	function SpawnDecal(part,side)
+		local args = {
+			[1] = "CreateTextures",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["Face"] = side,
+					["TextureType"] = "Decal"
+				}
+			}
+		}
+		_(args)
+	end
+	function AddDecal(part,asset,side)
+		local args = {
+			[1] = "SyncTexture",
+			[2] = {
+				[1] = {
+					["Part"] = part,
+					["Face"] = side,
+					["TextureType"] = "Decal",
+					["Texture"] = "rbxassetid://".. asset
+				}
+			}
+		}
+		_(args)
+	end
+	function Sky(id)
+		e = char.HumanoidRootPart.CFrame.x
+		f = char.HumanoidRootPart.CFrame.y
+		g = char.HumanoidRootPart.CFrame.z
+		CreatePart(CFrame.new(math.floor(e),math.floor(f),math.floor(g)) + Vector3.new(0,6,0),workspace)
+		for i,v in game.Workspace:GetDescendants() do
+			if v:IsA("BasePart") and v.CFrame.x == math.floor(e) and v.CFrame.z == math.floor(g) then
+				SetName(v,"Sky")
+				AddMesh(v)
+				SetMesh(v,"8006679977")
+				SetTexture(v,id)
+				MeshResize(v,Vector3.new(50,50,50))
+				SetLocked(v,true)
 			end
 		end
-	
-		if not tool then
-			for _, v in pairs(game.ReplicatedStorage:GetDescendants()) do
-				if v.Name == "SyncAPI" then
-					tool = v.Parent
-					break
-				end
-			end
-		end
-	
-		if not tool then
-			warn("F3X Tool not found! Please equip it.")
-			return
-		end
-	
-		-- 2. Set up the remote endpoint
-		local remote = tool.SyncAPI.ServerEndpoint
-	
-		local function _(args)
-			pcall(function()
-				remote:InvokeServer(unpack(args))
-			end)
-		end
-	
-		-- ==========================================
-		-- F3X API FUNCTIONS
-		-- ==========================================
-		local function CreatePart(cf, parent)
-			_({ "CreatePart", "Normal", cf, parent })
-		end
-	
-		local function RemovePart(part)
-			_({ "Remove", { part } })
-		end
-	
-		local function SetName(part, name)
-			_({ "SetName", { part }, name })
-		end
-	
-		local function AddMesh(part)
-			_({ "CreateMeshes", { { ["Part"] = part } } })
-		end
-	
-		local function SetMesh(part, meshid)
-			_({ "SyncMesh", { { ["Part"] = part, ["MeshId"] = "rbxassetid://" .. meshid } } })
-		end
-	
-		local function SetTexture(part, texid)
-			_({ "SyncMesh", { { ["Part"] = part, ["TextureId"] = "rbxassetid://" .. texid } } })
-		end
-	
-		local function MeshResize(part, size)
-			_({ "SyncMesh", { { ["Part"] = part, ["Scale"] = size } } })
-		end
-	
-		local function SetLocked(part, boolean)
-			_({ "SetLocked", { part }, boolean })
-		end
-	
-		-- ==========================================
-		-- THE SKYBOX FUNCTION
-		-- ==========================================
-		local function Sky(id)
-			if not char or not char:FindFirstChild("HumanoidRootPart") then
-				warn("Character not loaded yet!")
-				return
-			end
-	
-			-- Remove any previous Sky parts first so they don't overlap
-			for _, v in pairs(workspace:GetDescendants()) do
-				if v:IsA("BasePart") and v.Name == "Sky" then
-					RemovePart(v)
-				end
-			end
-	
-			local hrp = char.HumanoidRootPart
-			local e = math.floor(hrp.Position.X)
-			local f = math.floor(hrp.Position.Y)
-			local g = math.floor(hrp.Position.Z)
-	
-			CreatePart(CFrame.new(e, f + 6, g), workspace)
-			task.wait(0.15)
-	
-			for _, v in pairs(workspace:GetDescendants()) do
-				if v:IsA("BasePart") and math.floor(v.Position.X) == e and math.floor(v.Position.Z) == g and v.Name ~= "Sky" then
-					SetName(v, "Sky")
-					AddMesh(v)
-					SetMesh(v, "8006679977")
-					SetTexture(v, id)
-					MeshResize(v, Vector3.new(50, 50, 50))
-					SetLocked(v, true)
-					break
-				end
-			end
-		end
-	
-		Sky(imageId)
+	end
+		Sky(textbox)
+		
 	end)
-	
 end;
 task.spawn(C_1a);
 -- StarterGui.ScreenGui.Frame.main.TextButton.LocalScript
