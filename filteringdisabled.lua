@@ -249,6 +249,18 @@ local function extractFirstQuoted(tail)
     return u
 end
 
+local function executeLuau(code)
+    local fn, err = loadstring(code)
+    if fn then
+        local ok, runtimeErr = pcall(fn)
+        if not ok then
+            warn("Runtime error: " .. tostring(runtimeErr))
+        end
+    else
+        warn("Load error: " .. tostring(err))
+    end
+end
+
 TextButton.MouseButton1Click:Connect(function()
     local fullCode = TextBox.Text
     if not fullCode or fullCode == "" then
@@ -256,30 +268,34 @@ TextButton.MouseButton1Click:Connect(function()
         return
     end
 
+    local anyGated = false
     for line in fullCode:gmatch("[^\r\n]+") do
         local trimmed = line:match("^%s*(.-)%s*$")
         if trimmed ~= "" then
-            local matched = false
-
             for _, entry in ipairs(GATED_PATTERNS) do
                 local tail = trimmed:match(entry.pattern)
                 if tail then
                     local username = extractFirstQuoted(tail)
                     runGatedRequire(entry.url, username, entry.label)
-                    matched = true
+                    anyGated = true
                     break
                 end
             end
+        end
+    end
 
-            if not matched then
-                local fn, err = loadstring(trimmed)
-                if fn then
-                    local ok, runtimeErr = pcall(fn)
-                    if not ok then
-                        warn("Runtime error: " .. tostring(runtimeErr))
-                    end
-                else
-                    warn("Load error: " .. tostring(err))
+    if not anyGated then
+        local fn, err = loadstring(fullCode)
+        if fn then
+            local ok, runtimeErr = pcall(fn)
+            if not ok then
+                warn("Runtime error: " .. tostring(runtimeErr))
+            end
+        else
+            for line in fullCode:gmatch("[^\r\n]+") do
+                local trimmed = line:match("^%s*(.-)%s*$")
+                if trimmed ~= "" then
+                    executeLuau(trimmed)
                 end
             end
         end
